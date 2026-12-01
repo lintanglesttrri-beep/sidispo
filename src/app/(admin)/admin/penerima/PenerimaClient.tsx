@@ -102,7 +102,8 @@ export function PenerimaClient({
   }, [items, search, filterStatus, filterDivisiId]);
 
   const canManageRow = (row: PenerimaRow) =>
-    isSuperadmin || (Boolean(adminDivisiId) && row.divisiId === adminDivisiId);
+    row.jabatan !== "Kontak Person Divisi" &&
+    (isSuperadmin || (Boolean(adminDivisiId) && row.divisiId === adminDivisiId));
 
   const openCreate = () => {
     setEditing(null);
@@ -374,7 +375,9 @@ export function PenerimaClient({
                           </div>
                         ) : (
                           <span className="text-[11px] text-slate-400 font-medium">
-                            Divisi lain
+                            {row.jabatan === "Kontak Person Divisi"
+                              ? "Sinkron Kelola Divisi"
+                              : "Divisi lain"}
                           </span>
                         )}
                       </td>

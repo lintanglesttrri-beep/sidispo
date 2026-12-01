@@ -91,12 +91,20 @@ export async function updatePenerimaAction(
 
   const { data: existing } = await db
     .from("penerima")
-    .select("id, divisi_id")
+    .select("id, divisi_id, jabatan")
     .eq("id", id)
     .single();
 
   if (!existing) {
     return { ok: false, error: "Data penerima tidak ditemukan." };
+  }
+
+  if (existing.jabatan === "Kontak Person Divisi") {
+    return {
+      ok: false,
+      error:
+        "Kontak Person Divisi disinkronkan otomatis dan hanya dapat diubah melalui menu Kelola Divisi.",
+    };
   }
 
   if (!isSuperadmin(admin) && existing.divisi_id !== admin.divisiId) {
@@ -173,11 +181,18 @@ export async function togglePenerimaActiveAction(
 
   const { data: existing } = await db
     .from("penerima")
-    .select("id, divisi_id")
+    .select("id, divisi_id, jabatan")
     .eq("id", id)
     .single();
 
   if (!existing) return { ok: false, error: "Penerima tidak ditemukan." };
+  if (existing.jabatan === "Kontak Person Divisi") {
+    return {
+      ok: false,
+      error:
+        "Status Kontak Person Divisi mengikuti status divisi di menu Kelola Divisi.",
+    };
+  }
   if (!isSuperadmin(admin) && existing.divisi_id !== admin.divisiId) {
     return {
       ok: false,
@@ -213,11 +228,18 @@ export async function deletePenerimaAction(id: string): Promise<ActionResult> {
 
   const { data: existing } = await db
     .from("penerima")
-    .select("id, divisi_id")
+    .select("id, divisi_id, jabatan")
     .eq("id", id)
     .single();
 
   if (!existing) return { ok: false, error: "Penerima tidak ditemukan." };
+  if (existing.jabatan === "Kontak Person Divisi") {
+    return {
+      ok: false,
+      error:
+        "Status Kontak Person Divisi mengikuti status divisi di menu Kelola Divisi.",
+    };
+  }
   if (!isSuperadmin(admin) && existing.divisi_id !== admin.divisiId) {
     return {
       ok: false,

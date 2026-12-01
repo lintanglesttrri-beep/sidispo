@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { getCurrentAdmin } from "@/lib/auth";
 import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/env";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { loginSchema } from "@/lib/validators";
 
 export interface LoginState {
@@ -20,7 +20,7 @@ export async function loginAction(
   if (!isSupabaseConfigured()) {
     return {
       error:
-        "Supabase belum dikonfigurasi. Lengkapi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY di .env.local.",
+        "Sistem belum terhubung ke server. Mohon hubungi petugas IT terlebih dahulu.",
     };
   }
 
@@ -61,6 +61,22 @@ export async function loginAction(
     return {
       error: "Email atau password salah. Pastikan akun admin sudah terdaftar.",
     };
+  }
+
+  if (isSupabaseAdminConfigured()) {
+    const db = createSupabaseAdmin();
+    const { data: profile } = await db
+      .from("profiles")
+      .select("is_active")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if (profile && !profile.is_active) {
+      await supabase.auth.signOut({ scope: "local" });
+      return {
+        error: "Akun Anda sedang dinonaktifkan. Hubungi Superadmin.",
+      };
+    }
   }
 
   resetRateLimit(rlKey);

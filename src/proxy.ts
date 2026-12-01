@@ -41,13 +41,14 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  const isInactiveRedirect = request.nextUrl.searchParams.has("inactive");
 
   if (pathname.startsWith("/admin") && !user) {
     const loginUrl = new URL("/login", request.url);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (pathname === "/login" && user) {
+  if (pathname === "/login" && user && !isInactiveRedirect) {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
 

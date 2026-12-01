@@ -60,7 +60,6 @@ function runTests() {
     email: "a@stp.id",
     role: "ADMIN_DIVISI",
     divisiId: "",
-    mode: "password",
     password: "password123",
   });
   assert.equal(missingDiv.success, false);

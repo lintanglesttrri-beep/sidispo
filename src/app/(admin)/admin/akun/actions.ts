@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { logAudit } from "@/lib/audit";
 import { requireSuperadmin } from "@/lib/auth";
-import { getAppUrl } from "@/lib/env";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 import {
   createAdminAccountSchema,
@@ -21,8 +20,7 @@ export async function createAdminAccountAction(input: {
   email: string;
   role: "SUPERADMIN" | "ADMIN_DIVISI";
   divisiId: string;
-  mode: "invite" | "password";
-  password?: string;
+  password: string;
 }): Promise<AkunActionResult> {
   const actor = await requireSuperadmin();
   const parsed = createAdminAccountSchema.safeParse(input);
@@ -36,39 +34,23 @@ export async function createAdminAccountAction(input: {
   const db = createSupabaseAdmin();
   const emailLower = parsed.data.email.toLowerCase();
 
-  let createdUserId = "";
+  const { data, error } = await db.auth.admin.createUser({
+    email: emailLower,
+    password: parsed.data.password,
+    email_confirm: true,
+    user_metadata: { nama: parsed.data.nama },
+  });
 
-  if (parsed.data.mode === "invite") {
-    const { data, error } = await db.auth.admin.inviteUserByEmail(emailLower, {
-      redirectTo: `${getAppUrl()}/login`,
-      data: { nama: parsed.data.nama },
-    });
-    if (error || !data.user) {
-      return {
-        ok: false,
-        error: error?.message.includes("already")
-          ? "Email tersebut sudah terdaftar."
-          : `Gagal mengirim undangan email: ${error?.message || "coba gunakan mode Password Awal."}`,
-      };
-    }
-    createdUserId = data.user.id;
-  } else {
-    const { data, error } = await db.auth.admin.createUser({
-      email: emailLower,
-      password: parsed.data.password!,
-      email_confirm: true,
-      user_metadata: { nama: parsed.data.nama },
-    });
-    if (error || !data.user) {
-      return {
-        ok: false,
-        error: error?.message.includes("already")
-          ? "Email tersebut sudah terdaftar."
-          : `Gagal membuat akun: ${error?.message || "terjadi kesalahan."}`,
-      };
-    }
-    createdUserId = data.user.id;
+  if (error || !data.user) {
+    return {
+      ok: false,
+      error: error?.message.includes("already")
+        ? "Email tersebut sudah terdaftar."
+        : `Gagal membuat akun: ${error?.message || "terjadi kesalahan."}`,
+    };
   }
+
+  const createdUserId = data.user.id;
 
   const { error: profError } = await db.from("profiles").upsert(
     {
@@ -99,7 +81,6 @@ export async function createAdminAccountAction(input: {
       email: emailLower,
       nama: parsed.data.nama,
       role: parsed.data.role,
-      mode: parsed.data.mode,
     },
   });
 
@@ -107,10 +88,7 @@ export async function createAdminAccountAction(input: {
   revalidatePath("/admin/divisi");
   return {
     ok: true,
-    message:
-      parsed.data.mode === "invite"
-        ? `Email undangan telah dikirim ke ${emailLower}.`
-        : `Akun ${emailLower} berhasil dibuat dan langsung aktif.`,
+    message: `Akun ${emailLower} berhasil dibuat dan langsung aktif.`,
   };
 }
 

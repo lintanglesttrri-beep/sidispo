@@ -26,7 +26,7 @@
 ### 2.2 Membuat & Mengatur Akun Admin Divisi
 1. Buka menu **Kelola Akun Admin** → klik **Buat Akun Admin**.
 2. Masukkan nama, email resmi, pilih peran **Admin Divisi**, lalu pilih **Divisi** penempatannya.
-3. Pilih cara aktivasi: **Buat Password Awal** (sampaikan secara langsung, bukan di grup umum) atau **Kirim Undangan Email**.
+3. Isi nama, email resmi, pilih peran **Admin Divisi**, pilih **Divisi** penempatannya, dan buat **Password Awal** langsung di form (minimal 8 karakter). Gunakan tombol **Salin Email & Password** lalu sampaikan secara langsung kepada admin divisi terkait (bukan di grup umum).
 4. Disarankan setiap divisi memiliki minimal **2 akun admin** (atau 1 utama + 1 cadangan) agar operasional tidak berhenti ketika salah satu cuti.
 
 ### 2.3 Menonaktifkan Akun (Pegawai Pindah / Keluar)
@@ -56,8 +56,8 @@
    - Centang penerima yang dituju (bisa gunakan kolom pencarian atau tombol **Pilih Semua**).
    - Untuk mengirim ke **lebih dari satu divisi sekaligus**, cukup ganti dropdown ke divisi berikutnya lalu centang lagi — penerima yang sudah dipilih sebelumnya tetap tersimpan di kotak **Penerima Terpilih**.
 5. Klik **Simpan Surat & Buat Disposisi**.
-6. Sistem menampilkan **Kode Arsip Resmi Divisi** (contoh: `STP/INK/2026/0001`) beserta daftar tombol pengiriman WhatsApp.
-7. Untuk tiap penerima: klik **Kirim via WhatsApp** → tekan **Kirim** di WhatsApp → kembali ke SIDISPO dan klik **Tandai Terkirim** *(atau gunakan tombol **Salin Tautan** bila diperlukan)*.
+6. Sistem menampilkan **Kode Arsip Resmi Divisi** (contoh: `STP/INK/2026/0001`) beserta daftar tombol pengiriman WhatsApp, dan **otomatis membuka WhatsApp** untuk penerima pertama.
+7. Tekan **Kirim** di WhatsApp, lalu kembali ke SIDISPO dan klik **Tandai Terkirim**. Jika popup diblokir atau mengirim ke lebih dari 1 penerima, gunakan tombol **Kirim via WhatsApp** pada tiap penerima *(atau tombol **Salin Tautan**)* sebelum meninggalkan halaman tersebut.
 
 ### 3.3 Memantau Surat Keluar & Surat Masuk
 1. Buka menu **Daftar Surat**:

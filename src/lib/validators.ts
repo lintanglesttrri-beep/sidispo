@@ -65,11 +65,10 @@ export const createAdminAccountSchema = z.object({
     .trim()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
-  mode: z.enum(["invite", "password"]).default("password"),
   password: z
     .string()
-    .optional()
-    .transform((v) => (v && v.length > 0 ? v : undefined)),
+    .min(8, "Password awal minimal 8 karakter.")
+    .max(128, "Password maksimal 128 karakter."),
 }).superRefine((data, ctx) => {
   if (data.role === "ADMIN_DIVISI" && !data.divisiId) {
     ctx.addIssue({
@@ -77,15 +76,6 @@ export const createAdminAccountSchema = z.object({
       path: ["divisiId"],
       message: "Admin Divisi wajib dipilih divisinya.",
     });
-  }
-  if (data.mode === "password") {
-    if (!data.password || data.password.length < 8) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["password"],
-        message: "Password awal minimal 8 karakter.",
-      });
-    }
   }
 });
 

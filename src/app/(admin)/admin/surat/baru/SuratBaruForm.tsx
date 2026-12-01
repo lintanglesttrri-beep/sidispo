@@ -172,12 +172,18 @@ export function SuratBaruForm({
         setError(res.error || "Gagal menyimpan surat dan disposisi.");
         return;
       }
+      const dispatches = res.dispatches || [];
       setCreatedResult({
         suratId: res.suratId,
         kodeArsip: res.kodeArsip,
         perihal: res.perihal || perihal,
-        dispatches: res.dispatches || [],
+        dispatches,
       });
+
+      // Auto-redirect to WhatsApp for the first recipient immediately while keeping all send buttons visible
+      if (dispatches[0]?.waMeUrl) {
+        window.open(dispatches[0].waMeUrl, "_blank", "noopener,noreferrer");
+      }
     });
   };
 
@@ -248,7 +254,7 @@ export function SuratBaruForm({
                 Kirim Notifikasi WhatsApp ke Penerima ({createdResult.dispatches.length})
               </h3>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Klik <strong>Kirim via WhatsApp</strong> untuk membuka pesan yang sudah terisi tautan surat, lalu klik <strong>Tandai Terkirim</strong> agar tercatat di riwayat.
+                WhatsApp otomatis dibuka untuk penerima pertama. Jika popup diblokir atau ada beberapa penerima, klik <strong>Kirim via WhatsApp</strong> sebelum meninggalkan halaman ini, lalu klik <strong>Tandai Terkirim</strong>.
               </p>
             </div>
             <Link
@@ -378,6 +384,20 @@ export function SuratBaruForm({
         description="Unggah hasil scan surat, lengkapi informasi surat, pilih penerima dari divisi sendiri maupun divisi lain, lalu simpan."
       />
 
+      {!isSuperadmin && !adminDivisiId ? (
+        <div className="p-5 rounded-3xl bg-rose-50 border border-rose-200 text-xs sm:text-sm font-semibold text-rose-800 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-extrabold text-rose-950">
+              Akun belum terhubung ke divisi mana pun
+            </p>
+            <p className="mt-0.5">
+              Anda belum dapat mencatat surat sebelum Superadmin menetapkan
+              divisi pada akun Anda melalui menu Kelola Akun Admin.
+            </p>
+          </div>
+        </div>
+      ) : (
       <form
         onSubmit={handleSubmit}
         className="grid grid-cols-1 lg:grid-cols-12 gap-6"
@@ -781,6 +801,7 @@ export function SuratBaruForm({
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 }

@@ -181,6 +181,8 @@ export function SuratDetailClient({ surat }: { surat: SuratDetailData }) {
         });
         return;
       }
+      // Auto-open WhatsApp immediately while keeping the send button in the modal
+      window.open(res.waMeUrl, "_blank", "noopener,noreferrer");
       setReissueResult({
         penerimaNama,
         waMeUrl: res.waMeUrl,
@@ -452,18 +454,20 @@ export function SuratDetailClient({ surat }: { surat: SuratDetailData }) {
                     </button>
                   ) : null}
 
-                  {d.status === "BELUM_DIKONFIRMASI" && !d.revokedAt && (
-                    <a
-                      href={d.waMeReminderUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => handleMarkReminded(d.id)}
-                      className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center gap-1.5"
-                    >
-                      <BellRing className="w-3.5 h-3.5" />
-                      <span>Ingatkan WA</span>
-                    </a>
-                  )}
+                  {d.status === "BELUM_DIKONFIRMASI" &&
+                    !d.revokedAt &&
+                    !d.isExpired && (
+                      <a
+                        href={d.waMeReminderUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => handleMarkReminded(d.id)}
+                        className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center gap-1.5"
+                      >
+                        <BellRing className="w-3.5 h-3.5" />
+                        <span>Ingatkan WA</span>
+                      </a>
+                    )}
 
                   {!d.revokedAt && (
                     <button

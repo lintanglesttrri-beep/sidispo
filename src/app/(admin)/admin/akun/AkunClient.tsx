@@ -65,9 +65,14 @@ export function AkunClient({
     email: "",
     role: "ADMIN_DIVISI" as AdminRole,
     divisiId: divisiList[0]?.id || "",
-    mode: "password" as "invite" | "password",
     password: "",
   });
+
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
 
   const [editForm, setEditForm] = useState({
     id: "",
@@ -85,7 +90,6 @@ export function AkunClient({
       email: "",
       role: "ADMIN_DIVISI",
       divisiId: divisiList[0]?.id || "",
-      mode: "password",
       password: "",
     });
     setShowPwd(false);
@@ -110,12 +114,18 @@ export function AkunClient({
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setCreatedCredentials(null);
+    setCopiedCreds(false);
     startTransition(async () => {
       const res = await createAdminAccountAction(createForm);
       if (!res.ok) {
         setError(res.error || "Gagal membuat akun.");
         return;
       }
+      setCreatedCredentials({
+        email: createForm.email.trim().toLowerCase(),
+        password: createForm.password,
+      });
       setNotice({
         type: "ok",
         text: res.message || "Akun admin berhasil dibuat.",
@@ -182,18 +192,35 @@ export function AkunClient({
 
       {notice && (
         <div
-          className={`p-4 rounded-2xl border text-xs font-bold flex items-center gap-2 ${
+          className={`p-4 rounded-2xl border text-xs font-bold flex flex-wrap items-center justify-between gap-3 ${
             notice.type === "ok"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-rose-50 border-rose-200 text-rose-800"
           }`}
         >
-          {notice.type === "ok" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="flex items-center gap-2">
+            {notice.type === "ok" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{notice.text}</span>
+          </div>
+          {notice.type === "ok" && createdCredentials && (
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(
+                  `Email: ${createdCredentials.email}\nPassword: ${createdCredentials.password}`
+                );
+                setCopiedCreds(true);
+                setTimeout(() => setCopiedCreds(false), 2500);
+              }}
+              className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px] cursor-pointer"
+            >
+              {copiedCreds ? "Info Login Tersalin" : "Salin Email & Password"}
+            </button>
           )}
-          <span>{notice.text}</span>
         </div>
       )}
 
@@ -400,76 +427,38 @@ export function AkunClient({
 
           <div>
             <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
-              Cara Pembuatan Akses
+              Password Awal (minimal 8 karakter) *
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setCreateForm({ ...createForm, mode: "password" })
+            <div className="relative">
+              <input
+                type={showPwd ? "text" : "password"}
+                required
+                minLength={8}
+                value={createForm.password}
+                onChange={(e) =>
+                  setCreateForm({ ...createForm, password: e.target.value })
                 }
-                className={`px-3 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                  createForm.mode === "password"
-                    ? "bg-slate-950 text-white border-slate-950"
-                    : "bg-slate-50 text-slate-700 border-slate-200"
-                }`}
-              >
-                Buat Password Awal
-              </button>
+                placeholder="Masukkan password awal"
+                className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-4 pr-11 py-3 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-slate-950"
+              />
               <button
                 type="button"
-                onClick={() => setCreateForm({ ...createForm, mode: "invite" })}
-                className={`px-3 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                  createForm.mode === "invite"
-                    ? "bg-slate-950 text-white border-slate-950"
-                    : "bg-slate-50 text-slate-700 border-slate-200"
-                }`}
+                onClick={() => setShowPwd((p) => !p)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-800 cursor-pointer"
+                aria-label="Lihat password"
               >
-                Kirim Undangan Email
+                {showPwd ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
               </button>
             </div>
-          </div>
-
-          {createForm.mode === "password" ? (
-            <div>
-              <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
-                Password Awal (minimal 8 karakter) *
-              </label>
-              <div className="relative">
-                <input
-                  type={showPwd ? "text" : "password"}
-                  required
-                  minLength={8}
-                  value={createForm.password}
-                  onChange={(e) =>
-                    setCreateForm({ ...createForm, password: e.target.value })
-                  }
-                  placeholder="Masukkan password awal"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-4 pr-11 py-3 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-slate-950"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPwd((p) => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-800 cursor-pointer"
-                  aria-label="Lihat password"
-                >
-                  {showPwd ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-1">
-                Sampaikan password awal secara langsung (bukan di grup umum).
-              </p>
-            </div>
-          ) : (
-            <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
-              Sistem akan mengirim email undangan ke alamat di atas agar admin
-              dapat menentukan password-nya sendiri.
+            <p className="text-[11px] text-slate-500 mt-1">
+              Password dibuat langsung oleh Superadmin. Sampaikan secara
+              langsung kepada admin divisi terkait (bukan di grup umum).
             </p>
-          )}
+          </div>
 
           <div className="pt-4 border-t border-slate-100 flex justify-end gap-2">
             <button

@@ -52,17 +52,30 @@ export default async function AdminDashboardPage({
         .order("nama", { ascending: true })
     : { data: [] };
 
-  // Fetch letters scoped by division (if selected)
-  let suratQuery = db
+  // Fetch exact counts scoped by division (no 500-row cap)
+  let totalQuery = db
+    .from("disposisi")
+    .select("id, surat!inner(divisi_id)", { count: "exact", head: true });
+  let todayQuery = db
+    .from("disposisi")
+    .select("id, surat!inner(divisi_id)", { count: "exact", head: true })
+    .gte("created_at", startOfToday.toISOString());
+  let pendingQuery = db
+    .from("disposisi")
+    .select("id, surat!inner(divisi_id)", { count: "exact", head: true })
+    .eq("status", "BELUM_DIKONFIRMASI");
+  let confirmedQuery = db
+    .from("disposisi")
+    .select("id, surat!inner(divisi_id)", { count: "exact", head: true })
+    .eq("status", "SUDAH_DIKONFIRMASI");
+
+  let recentQuery = db
     .from("surat")
     .select(
-      "id, divisi_id, kode_arsip, perihal, pengirim, is_segera, created_at, divisi(nama, kode), disposisi(id, status, wa_status, created_at)"
+      "id, divisi_id, kode_arsip, perihal, pengirim, is_segera, created_at, divisi(nama, kode), disposisi(id, status)"
     )
-    .order("created_at", { ascending: false });
-
-  if (selectedDivisiId) {
-    suratQuery = suratQuery.eq("divisi_id", selectedDivisiId);
-  }
+    .order("created_at", { ascending: false })
+    .limit(6);
 
   let expiringQuery = db
     .from("disposisi")
@@ -78,31 +91,35 @@ export default async function AdminDashboardPage({
     .limit(10);
 
   if (selectedDivisiId) {
+    totalQuery = totalQuery.eq("surat.divisi_id", selectedDivisiId);
+    todayQuery = todayQuery.eq("surat.divisi_id", selectedDivisiId);
+    pendingQuery = pendingQuery.eq("surat.divisi_id", selectedDivisiId);
+    confirmedQuery = confirmedQuery.eq("surat.divisi_id", selectedDivisiId);
+    recentQuery = recentQuery.eq("divisi_id", selectedDivisiId);
     expiringQuery = expiringQuery.eq("surat.divisi_id", selectedDivisiId);
   }
 
-  const [suratRes, expiringRes] = await Promise.all([suratQuery.limit(500), expiringQuery]);
+  const [
+    totalRes,
+    todayRes,
+    pendingRes,
+    confirmedRes,
+    recentRes,
+    expiringRes,
+  ] = await Promise.all([
+    totalQuery,
+    todayQuery,
+    pendingQuery,
+    confirmedQuery,
+    recentQuery,
+    expiringQuery,
+  ]);
 
-  const suratRows = suratRes.data ?? [];
-  let totalDisposisi = 0;
-  let disposisiHariIni = 0;
-  let belumDikonfirmasi = 0;
-  let sudahDikonfirmasi = 0;
-
-  for (const s of suratRows) {
-    const disps = (s.disposisi ?? []) as Array<{
-      status: string;
-      created_at: string;
-    }>;
-    for (const d of disps) {
-      totalDisposisi += 1;
-      if (new Date(d.created_at) >= startOfToday) disposisiHariIni += 1;
-      if (d.status === "SUDAH_DIKONFIRMASI") sudahDikonfirmasi += 1;
-      else belumDikonfirmasi += 1;
-    }
-  }
-
-  const recentSurat = suratRows.slice(0, 6);
+  const totalDisposisi = totalRes.count ?? 0;
+  const disposisiHariIni = todayRes.count ?? 0;
+  const belumDikonfirmasi = pendingRes.count ?? 0;
+  const sudahDikonfirmasi = confirmedRes.count ?? 0;
+  const recentSurat = recentRes.data ?? [];
 
   const reminderItems: ReminderItem[] = (expiringRes.data ?? [])
     .map((d) => {
