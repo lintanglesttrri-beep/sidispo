@@ -5,13 +5,19 @@
 
 ---
 
-## 1. Pembagian Peran & Tanggung Jawab
+## 1. Pembagian Peran & Matriks Fitur Lengkap
 
-| Peran | Siapa | Wewenang & Tanggung Jawab Utama |
+| Fitur / Modul | Superadmin | Admin Divisi |
 |---|---|---|
-| **Superadmin** | Kepala Sekretariat / Petugas IT STP (1–2 orang) | Mengelola master **Divisi** (kode arsip & kontak person), membuat/mengatur/menonaktifkan akun **Admin Divisi**, memantau surat dan riwayat aktivitas di semua divisi. |
-| **Admin Divisi** | Operator administrasi pada masing-masing divisi (boleh >1 orang per divisi) | Mencatat surat masuk/keluar atas nama divisinya, memilih penerima dari divisi sendiri maupun divisi lain, mengelola daftar penerima divisinya, memantau **Surat Keluar** dan **Surat Masuk**, serta menyimpan surat fisik asli di ordner divisinya. |
-| **Penerima Disposisi** | Karyawan / Kepala Divisi tujuan surat | Tidak perlu membuat akun atau login. Membuka tautan khusus dari WhatsApp, membaca dokumen & catatan arahan, menekan **Konfirmasi Penerimaan**, dan menghubungi kontak person divisi pengirim bila perlu klarifikasi. |
+| **Dashboard Statistik** | Semua divisi + filter per divisi + antrean pengingat lintas divisi. | Khusus divisinya sendiri + antrean pengingat divisinya. |
+| **Kelola Divisi** | Tambah, Ubah, Aktif/Nonaktif, & Hapus divisi (Kode Arsip + Kontak Person WA tersinkron otomatis ke Daftar Penerima). | Tidak memiliki akses. |
+| **Kelola Akun Admin** | Buat akun + Password Awal langsung, Salin Email & Password, Ubah Peran/Divisi, Reset Password, Nonaktifkan (memutus sesi), & Hapus akun. | Tidak memiliki akses. |
+| **Daftar Penerima** | Lihat, Tambah, Ubah, Aktif/Nonaktif, & Hapus di semua divisi (kecuali Kontak Person Divisi). | Lihat direktori semua divisi via dropdown, kelola penuh penerima di divisinya sendiri. |
+| **Catat Surat Baru** | Catat surat atas nama divisi mana pun, unggah PDF/JPG/PNG (maks. 10 MB), pilih penerima lintas divisi, auto-redirect WA. | Catat surat otomatis atas nama divisinya, pilih penerima intra/lintas divisi via dropdown, auto-redirect WA + tombol Kirim & Salin Tautan. |
+| **Daftar & Detail Surat** | Semua surat lintas divisi + filter divisi, Ubah Surat, Hapus Surat, Lihat Scan, Kontrol Tautan (Perpanjang, Buat Tautan Baru, Nonaktifkan, Ingatkan WA). | Terpisah menjadi 2 tab: **Surat Keluar** (kelola penuh) & **Surat Masuk** (mode lihat saja untuk surat dari divisi lain). |
+| **Riwayat Aktivitas** | Log semua divisi + filter jenis aktivitas & divisi. | Log khusus divisinya + filter jenis aktivitas. |
+
+**Penerima Disposisi (Tanpa Login):** membuka tautan mobile-first, membaca catatan arahan & dokumen PDF/gambar, menekan **Konfirmasi Penerimaan** (status WA otomatis menjadi **Selesai**), dan menghubungi **Kontak Person Divisi Pengirim** via WhatsApp.
 
 ---
 
