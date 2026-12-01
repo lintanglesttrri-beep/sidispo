@@ -19,6 +19,7 @@ import {
   Building2,
 } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { getTodayIsoWib } from "@/lib/format";
 import {
   createSuratDisposisiAction,
   markWaManualSentAction,
@@ -541,6 +542,7 @@ export function SuratBaruForm({
                 </label>
                 <input
                   type="date"
+                  min={getTodayIsoWib()}
                   value={batasTindakLanjut}
                   onChange={(e) => setBatasTindakLanjut(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-slate-950"

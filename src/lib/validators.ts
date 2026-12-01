@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getTodayIsoWib } from "@/lib/format";
 
 /**
  * Normalizes Indonesian phone numbers to international format 62xxxxxxxxxx.
@@ -142,11 +143,15 @@ export const updateSuratSchema = z.object({
     .string()
     .trim()
     .optional()
-    .transform((v) => {
-      if (!v) return null;
-      const d = new Date(v);
-      return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
-    }),
+    .refine(
+      (v) => {
+        if (!v) return true;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+        return v >= getTodayIsoWib();
+      },
+      "Tanggal batas tindak lanjut tidak boleh sebelum hari ini."
+    )
+    .transform((v) => (v && v.length > 0 ? v : null)),
 });
 
 export const penerimaSchema = z.object({
@@ -188,9 +193,17 @@ export const createSuratSchema = z.object({
     .string()
     .trim()
     .optional()
+    .refine(
+      (v) => {
+        if (!v) return true;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+        return v >= getTodayIsoWib();
+      },
+      "Tanggal batas tindak lanjut tidak boleh sebelum hari ini."
+    )
     .transform((v) => {
       if (!v) return null;
-      const d = new Date(v);
+      const d = new Date(`${v}T00:00:00+07:00`);
       return Number.isNaN(d.getTime()) ? null : d;
     }),
   catatan: z

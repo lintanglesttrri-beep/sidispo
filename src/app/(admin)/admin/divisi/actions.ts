@@ -11,6 +11,57 @@ export interface DivisiActionResult {
   error?: string;
 }
 
+const KONTAK_PERSON_JABATAN = "Kontak Person Divisi";
+
+async function syncDivisiContactToPenerima(
+  db: ReturnType<typeof createSupabaseAdmin>,
+  divisi: {
+    id: string;
+    nama: string;
+    kontakNama: string;
+    kontakWa: string;
+    isActive: boolean;
+  }
+) {
+  if (!divisi.kontakNama.trim() || !divisi.kontakWa.trim()) return;
+
+  // Check if an existing Kontak Person Divisi entry exists for this division
+  const { data: existingCp } = await db
+    .from("penerima")
+    .select("id")
+    .eq("divisi_id", divisi.id)
+    .eq("jabatan", KONTAK_PERSON_JABATAN)
+    .is("deleted_at", null)
+    .limit(1)
+    .maybeSingle();
+
+  const nowIso = new Date().toISOString();
+
+  if (existingCp) {
+    await db
+      .from("penerima")
+      .update({
+        nama: divisi.kontakNama,
+        divisi: divisi.nama,
+        no_wa: divisi.kontakWa,
+        is_active: divisi.isActive,
+        updated_at: nowIso,
+      })
+      .eq("id", existingCp.id);
+    return;
+  }
+
+  // Insert as selectable recipient so other divisions can send dispositions directly to this division's contact person
+  await db.from("penerima").insert({
+    nama: divisi.kontakNama,
+    jabatan: KONTAK_PERSON_JABATAN,
+    divisi: divisi.nama,
+    divisi_id: divisi.id,
+    no_wa: divisi.kontakWa,
+    is_active: divisi.isActive,
+  });
+}
+
 export async function createDivisiAction(input: {
   nama: string;
   kode: string;
@@ -49,6 +100,14 @@ export async function createDivisiAction(input: {
         : "Gagal menyimpan divisi baru.",
     };
   }
+
+  await syncDivisiContactToPenerima(db, {
+    id: created.id,
+    nama: created.nama,
+    kontakNama: parsed.data.kontakNama,
+    kontakWa: parsed.data.kontakWa,
+    isActive: parsed.data.isActive,
+  });
 
   await logAudit({
     actorId: admin.id,
@@ -109,11 +168,18 @@ export async function updateDivisiAction(
     };
   }
 
-  // Keep denormalized penerima.divisi name in sync
   await db
     .from("penerima")
     .update({ divisi: updated.nama })
     .eq("divisi_id", updated.id);
+
+  await syncDivisiContactToPenerima(db, {
+    id: updated.id,
+    nama: updated.nama,
+    kontakNama: parsed.data.kontakNama,
+    kontakWa: parsed.data.kontakWa,
+    isActive: parsed.data.isActive,
+  });
 
   await logAudit({
     actorId: admin.id,
@@ -149,6 +215,13 @@ export async function toggleDivisiActiveAction(
     return { ok: false, error: "Gagal mengubah status divisi." };
   }
 
+  await db
+    .from("penerima")
+    .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    .eq("divisi_id", id)
+    .eq("jabatan", KONTAK_PERSON_JABATAN)
+    .is("deleted_at", null);
+
   await logAudit({
     actorId: admin.id,
     actorEmail: admin.email,
@@ -158,6 +231,7 @@ export async function toggleDivisiActiveAction(
   });
 
   revalidatePath("/admin/divisi");
+  revalidatePath("/admin/penerima");
   revalidatePath("/admin/surat/baru");
   return { ok: true };
 }
@@ -168,7 +242,7 @@ export async function deleteDivisiAction(
   const admin = await requireSuperadmin();
   const db = createSupabaseAdmin();
 
-  const [suratCount, penerimaCount, profileCount] = await Promise.all([
+  const [suratCount, otherPenerimaCount, profileCount] = await Promise.all([
     db
       .from("surat")
       .select("id", { count: "exact", head: true })
@@ -177,6 +251,7 @@ export async function deleteDivisiAction(
       .from("penerima")
       .select("id", { count: "exact", head: true })
       .eq("divisi_id", id)
+      .neq("jabatan", KONTAK_PERSON_JABATAN)
       .is("deleted_at", null),
     db
       .from("profiles")
@@ -191,12 +266,38 @@ export async function deleteDivisiAction(
         "Divisi ini sudah memiliki riwayat surat sehingga tidak bisa dihapus permanen. Gunakan tombol Nonaktif saja.",
     };
   }
-  if ((penerimaCount.count ?? 0) > 0 || (profileCount.count ?? 0) > 0) {
+  if ((otherPenerimaCount.count ?? 0) > 0 || (profileCount.count ?? 0) > 0) {
     return {
       ok: false,
       error:
         "Masih ada admin atau penerima aktif di divisi ini. Pindahkan atau hapus mereka terlebih dahulu, atau nonaktifkan divisi ini.",
     };
+  }
+
+  // Check if auto-created Kontak Person Divisi already received dispositions
+  const { data: cpRow } = await db
+    .from("penerima")
+    .select("id")
+    .eq("divisi_id", id)
+    .eq("jabatan", KONTAK_PERSON_JABATAN)
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (cpRow) {
+    const { count: cpDispCount } = await db
+      .from("disposisi")
+      .select("id", { count: "exact", head: true })
+      .eq("penerima_id", cpRow.id);
+
+    if ((cpDispCount ?? 0) > 0) {
+      return {
+        ok: false,
+        error:
+          "Kontak person divisi ini sudah pernah menerima disposisi sehingga divisi tidak bisa dihapus permanen. Gunakan tombol Nonaktif saja.",
+      };
+    }
+
+    await db.from("penerima").delete().eq("id", cpRow.id);
   }
 
   const { data: existing } = await db
@@ -209,7 +310,6 @@ export async function deleteDivisiAction(
     return { ok: false, error: "Divisi tidak ditemukan." };
   }
 
-  // Clear references on soft-deleted penerima & audit_logs before deleting
   await db.from("penerima").update({ divisi_id: null }).eq("divisi_id", id);
   await db.from("audit_logs").update({ divisi_id: null }).eq("divisi_id", id);
 

@@ -45,3 +45,15 @@ export function daysUntil(date: Date | string): number {
   const diffMs = d.getTime() - Date.now();
   return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 }
+
+/**
+ * Returns today's date in YYYY-MM-DD format in Asia/Jakarta (WIB) timezone.
+ */
+export function getTodayIsoWib(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}

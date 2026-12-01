@@ -20,6 +20,12 @@ export function DisposisiStatusBadge({ status }: { status: string }) {
 
 export function WaStatusBadge({ status }: { status: string }) {
   switch (status) {
+    case "SELESAI":
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wide">
+          Selesai
+        </span>
+      );
     case "SENT":
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200 uppercase tracking-wide">

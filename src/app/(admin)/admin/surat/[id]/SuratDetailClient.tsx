@@ -39,6 +39,7 @@ import {
   formatFileSize,
   formatTanggalIndo,
   formatTanggalWaktuIndo,
+  getTodayIsoWib,
 } from "@/lib/format";
 import {
   deleteSuratAction,
@@ -408,7 +409,13 @@ export function SuratDetailClient({ surat }: { surat: SuratDetailData }) {
                       {d.penerimaNama}
                     </h3>
                     <DisposisiStatusBadge status={d.status} />
-                    <WaStatusBadge status={d.waStatus} />
+                    <WaStatusBadge
+                      status={
+                        d.status === "SUDAH_DIKONFIRMASI"
+                          ? "SELESAI"
+                          : d.waStatus
+                      }
+                    />
                     <TokenStateBadge
                       revokedAt={d.revokedAt}
                       isExpired={d.isExpired}
@@ -432,7 +439,8 @@ export function SuratDetailClient({ surat }: { surat: SuratDetailData }) {
                 {/* Per-recipient Actions (Owner division & Superadmin only) */}
                 {surat.canManage && (
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {d.waStatus === "PENDING" || d.waStatus === "FAILED" ? (
+                  {d.status !== "SUDAH_DIKONFIRMASI" &&
+                  (d.waStatus === "PENDING" || d.waStatus === "FAILED") ? (
                     <button
                       type="button"
                       disabled={isPending}
@@ -822,6 +830,7 @@ export function SuratDetailClient({ surat }: { surat: SuratDetailData }) {
               </label>
               <input
                 type="date"
+                min={getTodayIsoWib()}
                 value={editForm.batasTindakLanjut}
                 onChange={(e) =>
                   setEditForm({

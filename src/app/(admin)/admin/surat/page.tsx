@@ -328,18 +328,28 @@ export default async function MonitoringSuratPage({
                   const confirmed = disps.filter(
                     (d) => d.status === "SUDAH_DIKONFIRMASI"
                   ).length;
-                  const hasFailed = disps.some((d) => d.wa_status === "FAILED");
-                  const hasPending = disps.some((d) => d.wa_status === "PENDING");
+                  const unconfirmedDisps = disps.filter(
+                    (d) => d.status !== "SUDAH_DIKONFIRMASI"
+                  );
+                  const hasFailed = unconfirmedDisps.some(
+                    (d) => d.wa_status === "FAILED"
+                  );
+                  const hasPending = unconfirmedDisps.some(
+                    (d) => d.wa_status === "PENDING"
+                  );
                   const hasManual = disps.some(
                     (d) => d.wa_status === "DIKIRIM_MANUAL"
                   );
-                  const summaryWa = hasFailed
-                    ? "FAILED"
-                    : hasPending
-                      ? "PENDING"
-                      : hasManual
-                        ? "DIKIRIM_MANUAL"
-                        : "SENT";
+                  const summaryWa =
+                    confirmed === total && total > 0
+                      ? "SELESAI"
+                      : hasFailed
+                        ? "FAILED"
+                        : hasPending
+                          ? "PENDING"
+                          : hasManual
+                            ? "DIKIRIM_MANUAL"
+                            : "SENT";
 
                   const recipientNames = disps
                     .map((d) => {

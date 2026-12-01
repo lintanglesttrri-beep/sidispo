@@ -42,7 +42,9 @@ export async function confirmReceiptAction(
 
   const { data: existing } = await db
     .from("disposisi")
-    .select("id, surat_id, revoked_at, token_expires_at, confirmed_at, surat(divisi_id)")
+    .select(
+      "id, surat_id, revoked_at, token_expires_at, confirmed_at, wa_status, wa_sent_at, surat(divisi_id)"
+    )
     .eq("token_hash", tokenHash)
     .single();
 
@@ -65,12 +67,20 @@ export async function confirmReceiptAction(
     };
   }
 
-  // Atomic idempotent update: only updates if confirmed_at IS NULL
+  // Atomic idempotent update: only updates if confirmed_at IS NULL.
+  // If receiver already confirms, WA delivery is automatically considered completed (no longer "Menunggu WA").
+  const nextWaStatus =
+    existing.wa_status === "PENDING" || existing.wa_status === "FAILED"
+      ? "DIKIRIM_MANUAL"
+      : existing.wa_status;
+
   const { data: updatedRows } = await db
     .from("disposisi")
     .update({
       confirmed_at: nowIso,
       status: "SUDAH_DIKONFIRMASI",
+      wa_status: nextWaStatus,
+      wa_sent_at: existing.wa_sent_at ?? nowIso,
       updated_at: nowIso,
     })
     .eq("id", existing.id)

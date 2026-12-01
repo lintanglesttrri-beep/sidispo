@@ -76,7 +76,7 @@ function runTests() {
   });
   assert.equal(validPenerima.success, true);
 
-  // 7. Surat validation requires divisiId & >= 1 recipient
+  // 7. Surat validation requires divisiId, >= 1 recipient, and no past batasTindakLanjut
   const invalidSurat = createSuratSchema.safeParse({
     divisiId: "550e8400-e29b-41d4-a716-446655440000",
     perihal: "Undangan",
@@ -84,6 +84,15 @@ function runTests() {
     penerimaIds: [],
   });
   assert.equal(invalidSurat.success, false);
+
+  const pastDateSurat = createSuratSchema.safeParse({
+    divisiId: "550e8400-e29b-41d4-a716-446655440000",
+    perihal: "Undangan",
+    pengirim: "Pemkot",
+    batasTindakLanjut: "2020-01-01",
+    penerimaIds: ["550e8400-e29b-41d4-a716-446655440001"],
+  });
+  assert.equal(pastDateSurat.success, false, "Must reject past date");
 
   // 8. Extend token bounds & rate limiter & WA builder
   assert.equal(
